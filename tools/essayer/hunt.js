@@ -226,8 +226,8 @@ export const DECK = [
     nearest("velo", "De quelle station àVélo êtes-vous le plus près?", [1, 2]),
 ];
 
-/** Three cards for a question, dealt as the real game deals them. */
-function deal(question, dealt, asked, random) {
+/** Three cards for a question, dealt as the real game deals them; those heard last round come last. */
+function deal(question, dealt, asked, stale, random) {
     let pool = DECK.filter((c) => !dealt.has(c.id));
     if (pool.length < 3) pool = DECK.filter((c) => !asked.has(c.id));
     for (let i = pool.length - 1; i > 0; i--) {
@@ -235,8 +235,7 @@ function deal(question, dealt, asked, random) {
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const off = (c) => Math.min(...c.tiers.map((t) => Math.abs(t - question)));
-    const hand = pool.sort((a, b) => off(a) - off(b)).slice(0, 3);
-    return hand;
+    return pool.sort((a, b) => stale.has(a.id) - stale.has(b.id) || off(a) - off(b)).slice(0, 3);
 }
 
 // ---------------------------------------------------------------------------
@@ -316,10 +315,11 @@ function look(g, c, see) {
  * ([second, x, y], …), `until` (how far it has been played) and, at the end,
  * `end`: {t, by} when found, {t} when not.
  * `openers`: the cards (ids) offered for the first question, instead of a deal.
+ * `stale`: the cards heard last round, so that two rounds don't sound the same.
  *
  * The seekers never read `hider`, except through a true answer or by seeing it.
  */
-export function* hunt(world, hider, seed, round, openers) {
+export function* hunt(world, hider, seed, round, openers = null, stale = new Set()) {
     const { ground: g } = world;
     const { w, h, kind } = g;
     const size = w * h;
@@ -353,7 +353,7 @@ export function* hunt(world, hider, seed, round, openers) {
         const cells = left();
         const some = cells.length > 3000 ? cells.filter((_, i) => i % Math.ceil(cells.length / 3000) === 0) : cells;
         let best = null;
-        const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, random);
+        const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, stale, random);
         hand.forEach((c) => dealt.add(c.id));
         for (const card of hand) {
             const answers = card.answers(world);

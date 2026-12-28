@@ -1827,8 +1827,8 @@ const DECK = [
     nearest("velo", "De quelle station àVélo êtes-vous le plus près?", [1, 2]),
 ];
 
-/** Three cards for a question, dealt as the real game deals them. */
-function deal(question, dealt, asked, random) {
+/** Three cards for a question, dealt as the real game deals them; those heard last round come last. */
+function deal(question, dealt, asked, stale, random) {
     let pool = DECK.filter((c) => !dealt.has(c.id));
     if (pool.length < 3) pool = DECK.filter((c) => !asked.has(c.id));
     for (let i = pool.length - 1; i > 0; i--) {
@@ -1836,8 +1836,7 @@ function deal(question, dealt, asked, random) {
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const off = (c) => Math.min(...c.tiers.map((t) => Math.abs(t - question)));
-    const hand = pool.sort((a, b) => off(a) - off(b)).slice(0, 3);
-    return hand;
+    return pool.sort((a, b) => stale.has(a.id) - stale.has(b.id) || off(a) - off(b)).slice(0, 3);
 }
 
 // ---------------------------------------------------------------------------
@@ -1917,10 +1916,11 @@ function look(g, c, see) {
  * ([second, x, y], …), `until` (how far it has been played) and, at the end,
  * `end`: {t, by} when found, {t} when not.
  * `openers`: the cards (ids) offered for the first question, instead of a deal.
+ * `stale`: the cards heard last round, so that two rounds don't sound the same.
  *
  * The seekers never read `hider`, except through a true answer or by seeing it.
  */
-function* hunt(world, hider, seed, round, openers) {
+function* hunt(world, hider, seed, round, openers = null, stale = new Set()) {
     const { ground: g } = world;
     const { w, h, kind } = g;
     const size = w * h;
@@ -1954,7 +1954,7 @@ function* hunt(world, hider, seed, round, openers) {
         const cells = left();
         const some = cells.length > 3000 ? cells.filter((_, i) => i % Math.ceil(cells.length / 3000) === 0) : cells;
         let best = null;
-        const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, random);
+        const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, stale, random);
         hand.forEach((c) => dealt.add(c.id));
         for (const card of hand) {
             const answers = card.answers(world);
@@ -2448,7 +2448,7 @@ function mark(where, x, y, inner, o = {}) {
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.innerHTML = inner;
     layer(where).append(g);
-    const m = { g, x, y, half: o.half ?? 0, up: o.up ?? 0, down: o.down ?? 0, dx: o.dx ?? 0, dy: o.dy ?? 0 };
+    const m = { g, x, y, half: o.half ?? 0, up: o.up ?? 0, down: o.down ?? 0, dx: o.dx ?? 0, dy: o.dy ?? 0, flip: !!o.flip };
     marks.push(m);
     placeMark(m);
     return m;
@@ -2461,13 +2461,14 @@ function words(where, x, y, text, o = {}) {
     if (w.width > most) w = pen(text, { ...o, size: (size *= most / w.width) });
     // The same strokes twice: wide and white, so that they stand off the map, then red.
     const at = `transform="translate(${-w.width / 2} ${size / 2})"`;
-    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 13, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy });
+    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 13, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy, flip: o.flip });
 }
 function placeMark(m) {
     let [px, py] = toScreen(m.x, m.y);
     px += m.dx;
     py += m.dy;
     if (m.half) {
+        if (m.flip && py - m.up < free.top - 10) py -= 2 * m.dy; // no room above: below
         px = clamp(px, m.half, Math.max(m.half, view.w - m.half));
         py = clamp(py, free.top - 10 + m.up, Math.max(free.top - 10 + m.up, view.h - free.bottom + 6 - m.down));
     }
@@ -2535,6 +2536,7 @@ function between(a, b, t) {
 // ---------------------------------------------------------------------------
 let state = "choose"; // choose, hunt, end
 let rounds = 0;
+let heard = new Set(); // the questions of the round before
 let ready = 0; // before this moment a tap on the map is the end of a double tap
 let you = null;
 let pins = [];
@@ -2582,7 +2584,7 @@ async function hide(x, y) {
     words("reperes", x, y, "Vous", { size: 17, dy: 32, seed: "vous" });
     const film = {};
     // The first round opens with the plainest question: it shows how the rest works.
-    const sim = hunt(world, [x, y], (Math.random() * 1e9) | 0, film, rounds ? null : ["ns", "ew"]);
+    const sim = hunt(world, [x, y], (Math.random() * 1e9) | 0, film, rounds ? null : ["ns", "ew"], heard);
     const pace = rounds === 0 ? 1 : 0.8;
     rounds++;
     try {
@@ -2674,7 +2676,7 @@ function drawQuestion(q) {
 }
 function nameAnswer(q) {
     const place = q.drawn.dots[q.a];
-    words("cris", place[0], place[1], q.answer, { size: 14, dy: -20 });
+    words("cris", place[0], place[1], q.answer, { size: 14, dy: -20, flip: true });
 }
 
 /** Everyone runs until the next question, or until you're seen. */
@@ -2739,10 +2741,11 @@ async function finish(film, mine) {
     wipe("cris");
     movePins(film.tracks.map((track, i) => (i === by ? [you.x, you.y] : [pins[i].x, pins[i].y])));
     if (!found) clock(HUNT_S, null);
-    const cry = words("cris", you.x, you.y, found ? "Je vous vois!" : "Vous gagnez!", { size: 34, dy: -48, weight: 6.5, over: 420 });
+    const cry = words("cris", you.x, you.y, found ? "Je vous vois!" : "Vous gagnez!", { size: 34, dy: -48, flip: true, weight: 6.5, over: 420 });
     cry.g.classList.add("cri");
     await wait(1500, mine);
     state = "end";
+    heard = new Set(film.questions.map((q) => q.id));
     past.push({ x: you.x, y: you.y, minutes: Math.floor(t / 60) });
     strip.hidden = true;
     say("fin");
@@ -2773,7 +2776,7 @@ async function again() {
 // ---------------------------------------------------------------------------
 function shout(x, y, text) {
     wipe("cris");
-    const m = words("cris", x, y, text, { size: 16, dy: -40, over: 200 });
+    const m = words("cris", x, y, text, { size: 16, dy: -40, flip: true, over: 200 });
     setTimeout(() => m.g.isConnected && (m.g.remove(), wipe()), 1600);
 }
 function touch(x, y) {
