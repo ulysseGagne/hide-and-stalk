@@ -28,6 +28,9 @@ h1 { margin: .1rem 0 .4rem; font-size: clamp(1.5rem, 6.6vw, 2.1rem); line-height
 .faits span:not(:last-child)::after { content: "·"; margin-left: .4em; }
 .nom { margin-top: .15rem; font-size: .88rem; }
 
+/* While the hunt lasts, a phone gives its whole screen to the map. */
+.chasse header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
 .carte { grid-area: carte; position: relative; overflow: hidden; background: #000; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .carte canvas, .carte .encre { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .carte canvas:focus-visible { outline: 4px solid #e7191f; outline-offset: -4px; }
@@ -71,18 +74,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 @media (min-width: 860px), (min-width: 600px) and (orientation: landscape) {
   .page { grid-template: "titre carte" auto "boite carte" auto "bas carte" auto ". carte" 1fr / minmax(17rem, 25rem) minmax(0, 1fr); }
   .carte { position: sticky; top: 0; height: 100vh; height: 100dvh; }
-  header { padding: 1.4rem 1.4rem 1.2rem; }
+  header, .chasse header { position: static; width: auto; height: auto; padding: 1.4rem 1.4rem 1.2rem; clip-path: none; }
   .boite { grid-area: boite; margin: 0 1.4rem; }
   .question h2 { min-height: 2.4em; } /* two lines kept, so that the clock below stays put */
   .bas { grid-area: bas; margin: 1rem 1.4rem; }
 }
 @media (max-height: 480px) and (min-width: 600px) and (orientation: landscape) {
-  header { padding: .7rem 1.4rem .6rem; }
+  header, .chasse header { padding: .7rem 1.4rem .6rem; }
   h1 { font-size: 1.4rem; margin-bottom: .25rem; }
   .bas { margin: .6rem 1.4rem; }
 }
 @media (min-width: 860px) and (min-height: 620px) {
-  header { padding-top: 2.2rem; }
+  header, .chasse header { padding-top: 2.2rem; }
   h1 { margin: .3rem 0 .7rem; font-size: 2.3rem; }
   .probleme { font-size: 1.05rem; }
   .faits, .nom { font-size: 1rem; }
@@ -109,18 +112,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   <section class="boite" aria-live="polite">
     <div class="consigne">
       <h2><span class="doigt">Touchez la carte</span><span class="souris">Cliquez sur la carte</span> pour vous cacher.</h2>
-      <p>Trois joueurs auront 30&nbsp;minutes, en accéléré, pour vous trouver.</p>
+      <p>Trois joueurs auront 30&nbsp;minutes pour vous trouver, en accéléré.</p>
     </div>
     <div class="question" hidden>
       <p class="petit"></p>
       <h2></h2>
+      <p class="premiere" hidden>Le jeu répond pour vous, sans mentir:</p>
       <p class="reponse"><svg aria-hidden="true"><g class="main"></g></svg><span class="lu"></span></p>
     </div>
     <div class="fin" hidden>
       <h2 tabindex="-1"></h2>
       <p class="pourquoi"></p>
       <button type="button">Se cacher ailleurs</button>
-      <p class="vrai">Le 5&nbsp;octobre&nbsp;2026, ce jeu s'est joué à pied, sur ce campus. <a href="../how-to-play/">Ses règles complètes, en anglais</a></p>
+      <p class="vrai">Le 5&nbsp;octobre&nbsp;2026, ce jeu s'est joué à pied, sur ce campus, avec cette carte et ces questions sur les téléphones. <a href="../how-to-play/">Les règles complètes, en anglais</a></p>
     </div>
   </section>
   <section class="bas" hidden>

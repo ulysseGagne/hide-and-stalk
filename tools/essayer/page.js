@@ -303,6 +303,22 @@ function placeMark(m) {
     }
     m.g.setAttribute("transform", `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
 }
+/** Puts a name on the first side of its mark (below, above, right, left) where it hides nothing. */
+function settle(name) {
+    const box = (m, dx = m.dx, dy = m.dy) => {
+        const [x, y] = toScreen(m.x, m.y);
+        const [half, up, down] = m.half ? [m.half - 6, m.up - 4, m.down - 4] : [14, 14, 14];
+        return [x + dx - half, y + dy - up, x + dx + half, y + dy + down];
+    };
+    const others = marks.filter((m) => m.g.parentNode !== name.g.parentNode).map((m) => box(m));
+    const clear = ([dx, dy]) => {
+        const [a, b, c, d] = box(name, dx, dy);
+        return a > 0 && c < view.w && b > free.top - 14 && d < view.h - free.bottom + 10 && others.every(([e, f, g, h]) => c < e || a > g || d < f || b > h);
+    };
+    const side = name.half + 14;
+    [name.dx, name.dy] = [[0, 32], [0, -34], [side, 0], [-side, 0], [side, 16], [-side, 16]].find(clear) ?? [0, 32];
+    placeMark(name);
+}
 function place() {
     marks.forEach(placeMark);
     layer("dessin").setAttribute("transform", `matrix(${cam.s} 0 0 ${cam.s} ${view.w / 2 - cam.x * cam.s} ${view.h / 2 - cam.y * cam.s})`);
@@ -410,7 +426,7 @@ async function hide(x, y) {
     panel.classList.remove("choisir");
     wipe("reperes", "vous", "cris");
     you = mark("vous", x, y, `<g class="tombe"><g class="coeur">${ARROW}</g></g>`);
-    words("reperes", x, y, "Vous", { size: 17, dy: 32, seed: "vous" });
+    you.name = words("vous", x, y, "Vous", { size: 17, dy: 32, seed: "vous" });
     const film = {};
     // The first round opens with the plainest question: it shows how the rest works.
     const sim = hunt(world, [x, y], (Math.random() * 1e9) | 0, film, rounds ? null : ["ns", "ew"], heard);
@@ -419,6 +435,7 @@ async function hide(x, y) {
     try {
         clock(0, null);
         strip.hidden = false;
+        stage(true);
         show(strip);
         await glide(fit(CAMPUS), 350, mine); // the clock may now cover the map's foot
         await wait(350, mine);
@@ -427,6 +444,7 @@ async function hide(x, y) {
             if ((film.questions?.length ?? 0) < n) break;
             const q = film.questions[n - 1];
             await askAndAnswer(q, film, mine, pace);
+            you.name.g.remove();
             await run(film, sim, q.t, q.t + QUESTION_EVERY, mine, pace);
             if (film.end && film.end.t <= q.t + QUESTION_EVERY) break;
         }
@@ -447,10 +465,14 @@ async function askAndAnswer(q, film, mine, pace) {
     const answer = $(".reponse .main");
     answer.textContent = "";
     $(".reponse .lu").textContent = "";
+    const first = $(".premiere");
+    first.hidden = !(q.n === 1 && rounds === 1);
+    first.style.visibility = "hidden"; // its line is kept, so that the box doesn't grow
     room();
     if (q.n === 1) show(strip);
     drawQuestion(q);
     await wait((q.n === 1 ? 1700 : 1250) * pace, mine);
+    first.style.visibility = "";
     const w = pen(q.answer, { size: 21, tilt: 0, seed: q.answer });
     answer.setAttribute("transform", "translate(2 27)");
     answer.innerHTML = w.svg;
@@ -502,6 +524,7 @@ function drawQuestion(q) {
         else words("cris", cx, cy - r, label, { size: 16, dy: 18, after: 250 });
     }
     if (q.by >= 0) mark("cris", ...at, `<circle class="demande" r="17" fill="none" stroke="${RED}" stroke-width="3"/>`, { dx: PIN_OFF[q.by][0], dy: PIN_OFF[q.by][1] });
+    if (you.name.g.isConnected) settle(you.name);
 }
 function nameAnswer(q) {
     const place = q.drawn.dots[q.a];
@@ -578,13 +601,14 @@ async function finish(film, mine) {
     past.push({ x: you.x, y: you.y, minutes: Math.floor(t / 60) });
     strip.hidden = true;
     say("fin");
+    stage(innerHeight < 620); // on the shortest phones, the card and the map need all of it
     const m = Math.floor(t / 60);
     const title = $(".fin h2");
     title.textContent = !found ? "Vous avez tenu les 30 minutes." : m ? `Vous avez tenu ${m} minute${m > 1 ? "s" : ""} sur 30.` : `Vous avez tenu ${Math.max(1, Math.round(t))} secondes.`;
     const worst = film.questions.reduce((a, b) => (b.after / b.before < a.after / a.before ? b : a));
     const gone = Math.round(100 * (1 - worst.after / worst.before));
     $(".pourquoi").textContent = found
-        ? `La question qui les a le plus aidés: «\u00a0${worst.text}\u00a0» Votre réponse a noirci ${gone}\u00a0% de ce qui restait de la carte.`
+        ? `La question qui les a le plus aidés: «\u00a0${worst.text}\u00a0» Votre réponse a éliminé ${gone}\u00a0% de ce qui restait de la carte.`
         : `Le plus proche est passé à ${Math.max(1, Math.round(film.closest))}\u00a0m de vous${film.closest < 60 ? " sans vous voir" : ""}.`;
     title.focus({ preventScroll: true });
     show(box);
@@ -593,6 +617,7 @@ async function finish(film, mine) {
 
 async function again() {
     const mine = ++turn;
+    stage(false);
     choose();
     shown = picture(zone.loops, fit(CAMPUS).s, true);
     canvas.focus({ preventScroll: true });
@@ -659,14 +684,24 @@ canvas.addEventListener("keydown", (e) => {
 });
 
 let last = null;
-function resize() {
+/** On a phone, the title leaves its place to the map, or takes it back; the ground doesn't move. */
+function stage(hunting) {
+    const middle = () => {
+        const r = panel.getBoundingClientRect();
+        return r.top + r.height / 2;
+    };
+    const was = middle();
+    $(".page").classList.toggle("chasse", hunting);
+    resize({ ...cam, y: cam.y + (middle() - was) / cam.s });
+}
+function resize(seen) {
     const r = panel.getBoundingClientRect();
     if (last === `${r.width} ${r.height} ${devicePixelRatio}`) return;
     last = `${r.width} ${r.height} ${devicePixelRatio}`;
     Object.assign(view, { w: r.width, h: r.height, ratio: Math.min(3, devicePixelRatio || 1) });
     canvas.width = Math.round(view.w * view.ratio);
     canvas.height = Math.round(view.h * view.ratio);
-    cam = fit(state === "choose" ? CAMPUS : around([[zone.bounds[0], zone.bounds[1]], [zone.bounds[2], zone.bounds[3]], [you.x, you.y], ...pins.map((p) => [p.x, p.y])], 24));
+    cam = seen ?? fit(state === "choose" ? CAMPUS : around([[zone.bounds[0], zone.bounds[1]], [zone.bounds[2], zone.bounds[3]], [you.x, you.y], ...pins.map((p) => [p.x, p.y])], 24));
     shown = picture(zone.loops, cam.s, !zone.sides.length);
     place();
     paint();
@@ -675,4 +710,4 @@ function resize() {
 room();
 choose();
 resize();
-new ResizeObserver(resize).observe(panel);
+new ResizeObserver(() => resize()).observe(panel);
