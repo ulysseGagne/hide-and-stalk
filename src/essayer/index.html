@@ -70,6 +70,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 /* The move, shown without a word until the first touch. */
 .essai { animation: essai 1.8s both; }
 @keyframes essai { 0% { translate: 0 -40px; opacity: 0; } 16%, 75% { translate: 0 0; opacity: 1; } 100% { translate: 0 0; opacity: 0; } }
+.efface { animation: efface .45s 1.35s both; }
+@keyframes efface { to { opacity: 0; } }
 .rond { animation: rond .75s .26s ease-out both; }
 @keyframes rond { 0% { scale: .3; opacity: 0; } 25% { opacity: 1; } 100% { scale: 1.5; opacity: 0; } }
 
@@ -2843,11 +2845,24 @@ canvas.addEventListener("click", (e) => {
 });
 $(".fin button").addEventListener("click", again);
 
+/** The visitor's arrow before it's put down, with its name: « EUX » against « VOUS », even with no sentence read. */
+function draft(x, y, inner, o = {}) {
+    const m = mark("vous", x, y, inner);
+    m.name = words("vous", x, y, "Vous", { size: 17, dy: 32, seed: "vous", ...o });
+    settle(m.name);
+    return m;
+}
+function erase(m) {
+    if (!m) return;
+    m.g.remove();
+    m.name.g.remove();
+}
+
 /**
- * Until the visitor does something, the page shows the move without a word: their
+ * Until the visitor does something, the page shows the move without a sentence: their
  * arrow lands here, then there, with the ring a finger would make.
  */
-const TRIES = [[0.3, 0.3], [0.72, 0.34], [0.42, 0.82], [0.8, 0.6]]; // shares of the campus's width and height
+const TRIES = [[0.3, 0.3], [0.72, 0.34], [0.2, 0.55], [0.8, 0.6]]; // shares of the campus's width and height
 let trial = null; // the arrow that shows the move; false once the visitor has moved
 async function invite() {
     const mine = turn;
@@ -2856,10 +2871,11 @@ async function invite() {
         await wait(900, mine);
         for (let i = 0; trial !== false; i = (i + 1) % TRIES.length) {
             const [u, v] = TRIES[i];
-            trial = mark("vous", u * world.width, v * world.height, `<circle class="rond" r="25" fill="none" stroke="${RED}" stroke-width="3"/><g class="essai">${ARROW}</g>`);
+            trial = draft(u * world.width, v * world.height, `<circle class="rond" r="25" fill="none" stroke="${RED}" stroke-width="3"/><g class="essai">${ARROW}</g>`, { after: 250, over: 200 });
+            trial.name.g.classList.add("efface");
             await wait(1800, mine);
             if (!trial) return;
-            trial.g.remove();
+            erase(trial);
             wipe();
             await wait(i === TRIES.length - 1 ? 2500 : 200, mine);
         }
@@ -2868,7 +2884,7 @@ async function invite() {
     }
 }
 function alone() {
-    if (trial) trial.g.remove();
+    erase(trial);
     trial = false;
 }
 
@@ -2877,18 +2893,20 @@ let ghost = null;
 function showGhost(x, y) {
     if (state !== "choose") return;
     alone();
-    if (!ghost?.g.isConnected) ghost = mark("vous", x, y, `<g opacity=".75">${ARROW}</g>`);
-    ghost.x = x;
-    ghost.y = y;
-    ghost.g.style.display = onCampus(x, y) > 0 ? "" : "none";
+    if (!ghost?.g.isConnected) ghost = draft(x, y, `<g opacity=".75">${ARROW}</g>`);
+    for (const m of [ghost, ghost.name]) {
+        Object.assign(m, { x, y });
+        m.g.style.display = onCampus(x, y) > 0 ? "" : "none";
+    }
     placeMark(ghost);
+    settle(ghost.name);
 }
 canvas.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     const r = canvas.getBoundingClientRect();
     showGhost(...toGround(e.clientX - r.left, e.clientY - r.top));
 });
-canvas.addEventListener("pointerleave", () => ghost?.g.remove());
+canvas.addEventListener("pointerleave", () => erase(ghost));
 canvas.addEventListener("keydown", (e) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     const from = ghost?.g.isConnected ? ghost : { x: world.start[0] - 120, y: world.start[1] - 160 };
