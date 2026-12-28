@@ -23,9 +23,10 @@ a { color: inherit; }
 header { grid-area: titre; padding: .8rem 1rem .75rem; }
 .probleme { font-size: .94rem; }
 h1 { margin: .1rem 0 .4rem; font-size: clamp(1.5rem, 6.6vw, 2.1rem); line-height: 1.08; letter-spacing: -.02em; }
-.faits { font-size: .88rem; font-weight: 700; }
+/* Each fact brings its own dot; the one that would start a line is cut off. */
+.faits { font-size: .88rem; font-weight: 700; margin-left: -.65em; clip-path: inset(0 0 0 .65em); }
 .faits span { white-space: nowrap; }
-.faits span:not(:last-child)::after { content: "·"; margin-left: .4em; }
+.faits span::before { content: "·"; display: inline-block; width: .65em; }
 .nom { margin-top: .15rem; font-size: .88rem; }
 
 /* While the hunt lasts, a phone gives its whole screen to the map. */
@@ -101,7 +102,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   <header>
     <p class="probleme">Comment retrouver quelqu'un sur un campus entier?</p>
     <h1>Un cache-cache à la grandeur d'un campus</h1>
-    <p class="faits"><span>41&nbsp;questions</span> <span>1,6&nbsp;km²</span> <span>30&nbsp;minutes de recherche</span></p>
+    <p class="faits"><span>41&nbsp;questions possibles</span> <span>1,6&nbsp;km²</span> <span>30&nbsp;minutes</span></p>
     <p class="nom">Hide&nbsp;&amp;&nbsp;Stalk, un jeu et son app, faits à deux pour le club d'IA de l'Université&nbsp;Laval</p>
   </header>
   <div class="carte choisir">

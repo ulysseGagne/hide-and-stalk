@@ -23,9 +23,10 @@ a { color: inherit; }
 header { grid-area: titre; padding: .8rem 1rem .75rem; }
 .probleme { font-size: .94rem; }
 h1 { margin: .1rem 0 .4rem; font-size: clamp(1.5rem, 6.6vw, 2.1rem); line-height: 1.08; letter-spacing: -.02em; }
-.faits { font-size: .88rem; font-weight: 700; }
+/* Each fact brings its own dot; the one that would start a line is cut off. */
+.faits { font-size: .88rem; font-weight: 700; margin-left: -.65em; clip-path: inset(0 0 0 .65em); }
 .faits span { white-space: nowrap; }
-.faits span:not(:last-child)::after { content: "·"; margin-left: .4em; }
+.faits span::before { content: "·"; display: inline-block; width: .65em; }
 .nom { margin-top: .15rem; font-size: .88rem; }
 
 /* While the hunt lasts, a phone gives its whole screen to the map. */
@@ -101,7 +102,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   <header>
     <p class="probleme">Comment retrouver quelqu'un sur un campus entier?</p>
     <h1>Un cache-cache à la grandeur d'un campus</h1>
-    <p class="faits"><span>41&nbsp;questions</span> <span>1,6&nbsp;km²</span> <span>30&nbsp;minutes de recherche</span></p>
+    <p class="faits"><span>41&nbsp;questions possibles</span> <span>1,6&nbsp;km²</span> <span>30&nbsp;minutes</span></p>
     <p class="nom">Hide&nbsp;&amp;&nbsp;Stalk, un jeu et son app, faits à deux pour le club d'IA de l'Université&nbsp;Laval</p>
   </header>
   <div class="carte choisir">
@@ -2472,7 +2473,8 @@ function placeMark(m) {
     px += m.dx;
     py += m.dy;
     if (m.half) {
-        if (m.flip && py - m.up < free.top - 10) py -= 2 * m.dy; // no room above: below
+        // No room above: below; and the other way round.
+        if (m.flip && (m.dy < 0 ? py - m.up < free.top - 10 : py + m.down > view.h - free.bottom + 6)) py -= 2 * m.dy;
         px = clamp(px, m.half, Math.max(m.half, view.w - m.half));
         py = clamp(py, free.top - 10 + m.up, Math.max(free.top - 10 + m.up, view.h - free.bottom + 6 - m.down));
     }
@@ -2698,7 +2700,11 @@ function drawQuestion(q) {
         if (dots) words("cris", cx, cy, label, { size: 15, dy: -18, after: 250 });
         else words("cris", cx, cy - r, label, { size: 16, dy: 18, after: 250 });
     }
-    if (q.by >= 0) mark("cris", ...at, `<circle class="demande" r="17" fill="none" stroke="${RED}" stroke-width="3"/>`, { dx: PIN_OFF[q.by][0], dy: PIN_OFF[q.by][1] });
+    if (q.by >= 0) {
+        const [dx, dy] = PIN_OFF[q.by];
+        mark("cris", ...at, `<circle class="demande" r="17" fill="none" stroke="${RED}" stroke-width="3"/>`, { dx, dy });
+        words("cris", ...at, "Moi", { size: 17, dx, dy: dy + 35, flip: true });
+    }
     if (you.name.g.isConnected) settle(you.name);
 }
 function nameAnswer(q) {

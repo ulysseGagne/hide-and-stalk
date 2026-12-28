@@ -297,7 +297,8 @@ function placeMark(m) {
     px += m.dx;
     py += m.dy;
     if (m.half) {
-        if (m.flip && py - m.up < free.top - 10) py -= 2 * m.dy; // no room above: below
+        // No room above: below; and the other way round.
+        if (m.flip && (m.dy < 0 ? py - m.up < free.top - 10 : py + m.down > view.h - free.bottom + 6)) py -= 2 * m.dy;
         px = clamp(px, m.half, Math.max(m.half, view.w - m.half));
         py = clamp(py, free.top - 10 + m.up, Math.max(free.top - 10 + m.up, view.h - free.bottom + 6 - m.down));
     }
@@ -523,7 +524,11 @@ function drawQuestion(q) {
         if (dots) words("cris", cx, cy, label, { size: 15, dy: -18, after: 250 });
         else words("cris", cx, cy - r, label, { size: 16, dy: 18, after: 250 });
     }
-    if (q.by >= 0) mark("cris", ...at, `<circle class="demande" r="17" fill="none" stroke="${RED}" stroke-width="3"/>`, { dx: PIN_OFF[q.by][0], dy: PIN_OFF[q.by][1] });
+    if (q.by >= 0) {
+        const [dx, dy] = PIN_OFF[q.by];
+        mark("cris", ...at, `<circle class="demande" r="17" fill="none" stroke="${RED}" stroke-width="3"/>`, { dx, dy });
+        words("cris", ...at, "Moi", { size: 17, dx, dy: dy + 35, flip: true });
+    }
     if (you.name.g.isConnected) settle(you.name);
 }
 function nameAnswer(q) {
