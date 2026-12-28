@@ -661,6 +661,8 @@ canvas.addEventListener("click", (e) => {
     touch(...toGround(e.clientX - r.left, e.clientY - r.top));
 });
 $(".fin button").addEventListener("click", again);
+// A double click counts as a click; it doesn't paint the text blue.
+addEventListener("mousedown", (e) => e.detail > 1 && e.preventDefault());
 
 /** The visitor's arrow before it's put down, with its name: « EUX » against « VOUS », even with no sentence read. */
 function draft(x, y, inner, o = {}) {
