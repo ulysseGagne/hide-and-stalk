@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- Made by tools/essayer/build.mjs: change the files there, never this one. -->
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Un cache-cache à la grandeur d'un campus</title>
+<meta name="description" content="Touchez la carte pour vous cacher. Trois joueurs ont 30 minutes pour vous trouver.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -22 40 40'%3E%3Cpath d='M0-18 14 15 0 8-14 15Z' fill='%23e7191f' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Arimo"; font-weight: 400 700; font-display: block; src: url(data:font/woff2;base64,{{font}}) format("woff2"); }
+* { box-sizing: border-box; }
+html { font: 100%/1.35 Arimo, Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: #000; -webkit-tap-highlight-color: transparent; }
+p, h1, h2 { margin: 0; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.page { display: grid; grid-template: "titre" auto "carte" minmax(26rem, 1fr) / minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+header { grid-area: titre; padding: .8rem 1rem .75rem; }
+.probleme { font-size: .94rem; }
+h1 { margin: .1rem 0 .4rem; font-size: clamp(1.5rem, 6.6vw, 2.1rem); line-height: 1.08; letter-spacing: -.02em; }
+.faits { font-size: .88rem; font-weight: 700; }
+.faits span { white-space: nowrap; }
+.faits span:not(:last-child)::after { content: "·"; margin-left: .4em; }
+.nom { margin-top: .15rem; font-size: .88rem; }
+
+.carte { grid-area: carte; position: relative; overflow: hidden; background: #000; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.carte canvas, .carte .encre { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.carte canvas:focus-visible { outline: 4px solid #e7191f; outline-offset: -4px; }
+.encre { pointer-events: none; overflow: hidden; }
+.choisir canvas { cursor: crosshair; }
+.source { position: absolute; right: .4rem; bottom: .2rem; padding: 0 .3em; font-size: .7rem; background: #000; color: #fff; }
+.source a { text-decoration: none; }
+
+.boite, .bas { grid-area: carte; z-index: 1; margin: .75rem; background: #fff; border: 3px solid #000; }
+.boite { align-self: start; padding: .6rem .85rem .7rem; }
+.boite h2 { font-size: 1.15rem; line-height: 1.2; }
+.boite p { font-size: .94rem; }
+.petit { font-size: .75rem !important; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.reponse { height: 2.1rem; margin-top: .3rem; }
+.reponse svg { height: 100%; width: 100%; overflow: visible; display: block; }
+.fin p + p { margin-top: .5rem; }
+button { display: block; width: 100%; min-height: 3rem; margin: .75rem 0 .7rem; padding: .5rem 1rem; border: 3px solid #000; border-radius: 0; background: #000; color: #fff; font: 700 1.05rem/1.2 Arimo, Arial, sans-serif; cursor: pointer; }
+h2:focus { outline: none; }
+button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offset: 3px; }
+@media (hover: hover) { button:hover { background: #fff; color: #000; } }
+
+.bas { align-self: end; margin-bottom: 1.5rem; padding: .4rem .85rem .3rem; display: flex; justify-content: space-between; gap: 1rem; }
+.bas .petit { display: block; letter-spacing: .05em; white-space: nowrap; }
+.temps b { font-size: 2.1rem; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.pres svg { display: block; width: 7rem; height: 2.2rem; overflow: visible; }
+
+/* Written by hand, one stroke after the other. */
+.main path, .halo path { animation: trait .12s both; }
+@keyframes trait { from { opacity: 0; } }
+.halo path { fill: #fff; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
+.dessin * { fill: none; stroke: #e7191f; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.secoue { animation: secoue .35s; }
+@keyframes secoue { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.tombe { animation: tombe .28s cubic-bezier(.3, 0, .6, 1) both; }
+@keyframes tombe { from { translate: 0 -40px; opacity: 0; } }
+
+.souris { display: none; }
+@media (hover: hover) and (pointer: fine) { .souris { display: inline; } .doigt { display: none; } }
+
+/* Wide enough: the words on the left, the map on the right. */
+@media (min-width: 860px), (min-width: 600px) and (orientation: landscape) {
+  .page { grid-template: "titre carte" auto "boite carte" auto "bas carte" auto ". carte" 1fr / minmax(17rem, 25rem) minmax(0, 1fr); }
+  .carte { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+  header { padding: 1.4rem 1.4rem 1.2rem; }
+  .boite { grid-area: boite; margin: 0 1.4rem; }
+  .bas { grid-area: bas; margin: 1rem 1.4rem; }
+}
+@media (min-width: 860px) and (min-height: 620px) {
+  header { padding-top: 2.2rem; }
+  h1 { margin: .3rem 0 .7rem; font-size: 2.3rem; }
+  .probleme { font-size: 1.05rem; }
+  .faits, .nom { font-size: 1rem; }
+  .boite { padding: 1rem 1.1rem 1.1rem; }
+  .boite h2 { font-size: 1.4rem; }
+  .boite p { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) { .main path, .halo path, .secoue, .tombe { animation: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <p class="probleme">Comment retrouver quelqu'un sur un campus entier?</p>
+    <h1>Un cache-cache à la grandeur d'un campus</h1>
+    <p class="faits"><span>41&nbsp;questions</span> <span>1,6&nbsp;km²</span> <span>30&nbsp;minutes de recherche</span></p>
+    <p class="nom">Hide&nbsp;&amp;&nbsp;Stalk, un jeu et son app, faits à deux pour le club d'IA de l'Université&nbsp;Laval</p>
+  </header>
+  <div class="carte choisir">
+    <canvas tabindex="0" role="button" aria-label="Carte du campus. Les flèches du clavier choisissent un endroit, la touche Entrée vous y cache."></canvas>
+    <svg class="encre" aria-hidden="true"><g class="dessin"></g><g class="reperes"></g><g class="eux"></g><g class="vous"></g><g class="cris"></g></svg>
+    <p class="source"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+  </div>
+  <section class="boite" aria-live="polite">
+    <div class="consigne">
+      <h2><span class="doigt">Touchez la carte</span><span class="souris">Cliquez sur la carte</span> pour vous cacher.</h2>
+      <p>Trois joueurs auront 30&nbsp;minutes pour vous trouver.</p>
+    </div>
+    <div class="question" hidden>
+      <p class="petit"></p>
+      <h2></h2>
+      <p class="reponse"><svg aria-hidden="true"><g class="main"></g></svg><span class="lu"></span></p>
+    </div>
+    <div class="fin" hidden>
+      <h2 tabindex="-1"></h2>
+      <p class="pourquoi"></p>
+      <button type="button">Se cacher ailleurs</button>
+      <p class="vrai">Le 5&nbsp;octobre&nbsp;2026, ce jeu s'est joué à pied, sur ce campus. <a href="../how-to-play/">Ses règles complètes, en anglais</a></p>
+    </div>
+  </section>
+  <section class="bas" hidden>
+    <p class="temps"><span class="petit">Il reste</span><b>30:00</b></p>
+    <p class="pres"><span class="petit">Le plus proche est à</span><svg aria-hidden="true"><g></g></svg></p>
+  </section>
+</main>
+<script id="donnees" type="application/json">{{data}}</script>
+<script>{{freehand}}</script>
+<script>{{ink}}</script>
+<script type="module">
+{{hunt}}
+{{page}}
+</script>
+</body>
+</html>

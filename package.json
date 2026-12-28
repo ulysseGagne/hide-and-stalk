@@ -6,6 +6,7 @@
         "build:locations": "node tools/build-locations.mjs",
         "build:map": "node tools/build-map.mjs",
         "build:streets": "node tools/build-streets.mjs",
-        "build:heat": "node tools/build-heat.mjs"
+        "build:heat": "node tools/build-heat.mjs",
+        "build:essayer": "node tools/essayer/build.mjs"
     }
 }

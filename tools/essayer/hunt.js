@@ -17,18 +17,19 @@ const WOOD = 3;
 const BUILDING = 4;
 
 // Fifths of a second to cross a square, straight and across, by kind of ground:
-// a jog on the paths (2.2 m/s), slower on the grass, slow in the trees and indoors.
-const STEP = [0, 36, 29, 57, 80];
-const STEP_X = [0, 50, 40, 80, 112];
+// a brisk walk on the paths (1.4 m/s), slower on the grass, slow in the trees and
+// indoors, where there's more to look behind.
+const STEP = [0, 36, 29, 66, 90];
+const STEP_X = [0, 51, 41, 93, 127];
 const UNIT = 0.2;
 // How much of a seeker's sight a square uses up: trees and walls hide.
 const HAZE = [1, 1, 1, 2.6, 2.6];
-const SIGHT = 2; // squares, in the open (20 m)
+const SIGHT = 2; // squares, in the open (16 m)
 
-// Walking past someone in the trees or indoors is not seeing them: the chance of
-// it, each time the hider comes into a seeker's sight.
-const NOTICE = [1, 0.95, 0.95, 0.75, 0.75];
-const HEAR_S = 25; // seconds the seekers stand still for a question and its answer
+// Walking past someone in the trees or indoors is not always seeing them: the
+// chance of it, each time the hider comes into a seeker's sight.
+const NOTICE = [1, 0.95, 0.95, 0.55, 0.8];
+const HEAR_S = 30; // seconds the seekers stand still for a question and its answer
 
 /** Same seed, same round. */
 export function rng(seed) {
@@ -242,7 +243,7 @@ function deal(question, dealt, asked, random) {
 // ---------------------------------------------------------------------------
 // Moving and looking
 // ---------------------------------------------------------------------------
-const BUCKETS = 113; // one more than the slowest step
+const BUCKETS = 128; // one more than the slowest step
 
 /**
  * Walk outwards from a square, nearest first (Dial's algorithm), calling
@@ -318,7 +319,7 @@ function look(g, c, see) {
  *
  * The seekers never read `hider`, except through a true answer or by seeing it.
  */
-export function* hunt(world, hider, seed, round) {
+export function* hunt(world, hider, seed, round, openers) {
     const { ground: g } = world;
     const { w, h, kind } = g;
     const size = w * h;
@@ -352,7 +353,8 @@ export function* hunt(world, hider, seed, round) {
         const cells = left();
         const some = cells.length > 3000 ? cells.filter((_, i) => i % Math.ceil(cells.length / 3000) === 0) : cells;
         let best = null;
-        for (const card of deal(n, dealt, asked, random)) {
+        const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, random);
+        for (const card of hand) {
             const answers = card.answers(world);
             for (const by of card.asker ? [0, 1, 2] : [0]) {
                 const at = centre(g, seekers[by].at);
@@ -469,14 +471,17 @@ export function* hunt(world, hider, seed, round) {
         s.goal = best;
     };
 
-    /** Look around; true when the hider is seen, not only passed by. */
+    /**
+     * Look around; true when the hider is seen. One can walk past someone among the
+     * trees, or indoors, on another floor; but not walk over them outside.
+     */
     const watch = (s) => {
         let close = false;
         look(g, s.at, (c) => {
             seen[c] = 1;
             if (c === home) close = true;
         });
-        const found = close && !s.close && random() < NOTICE[kind[home]];
+        const found = (s.at === home && kind[home] !== BUILDING) || (close && !s.close && random() < NOTICE[kind[home]]);
         s.close = close;
         return found;
     };

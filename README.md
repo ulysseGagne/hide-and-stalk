@@ -12,6 +12,7 @@ locations.
 | `worker/` | Cloudflare Worker + D1 API |
 | `locations/` | Campus landmarks (`geojson/` source of truth, `gpx/` exports) |
 | `tools/` | Build scripts (`npm run build:locations`) |
+| `src/essayer/`, `tools/essayer/` | One round to play alone, in French: a self-contained page (`npm run build:essayer`), its sources, and the hunt's tuning (`tune.mjs`) |
 | `docs/` | Feature specs, question list, playtest feedback, notes |
 | `design/game-design/` | Game design research: the original Jet Lag game and the ULaval adaptation (start with its `README.md`) |
 | `design/promo/` | Event promotion: poster drafts and inspiration, the Discord announcement (`discord/`: the draft, and earlier posts for the tone), and the promo brief (`prompt.txt`) |
