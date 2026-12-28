@@ -49,7 +49,7 @@ h2:focus { outline: none; }
 button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offset: 3px; }
 @media (hover: hover) { button:hover { background: #fff; color: #000; } }
 
-.bas { align-self: end; margin-bottom: 1.5rem; padding: .4rem .85rem .3rem; display: flex; justify-content: space-between; gap: 1rem; }
+.bas { align-self: end; margin-bottom: 1.5rem; padding: .4rem .85rem .3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; }
 .bas .petit { display: block; letter-spacing: .05em; white-space: nowrap; }
 .temps b { font-size: 2.1rem; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .pres svg { display: block; width: 7rem; height: 2.2rem; overflow: visible; }
@@ -57,7 +57,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 /* Written by hand, one stroke after the other. */
 .main path, .halo path { animation: trait .12s both; }
 @keyframes trait { from { opacity: 0; } }
-.halo path { fill: #fff; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
+.halo path { fill: #fff; stroke: #fff; stroke-width: 11px; stroke-linejoin: round; }
 .dessin * { fill: none; stroke: #e7191f; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .secoue { animation: secoue .35s; }
 @keyframes secoue { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
@@ -73,7 +73,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   .carte { position: sticky; top: 0; height: 100vh; height: 100dvh; }
   header { padding: 1.4rem 1.4rem 1.2rem; }
   .boite { grid-area: boite; margin: 0 1.4rem; }
+  .question h2 { min-height: 2.4em; } /* two lines kept, so that the clock below stays put */
   .bas { grid-area: bas; margin: 1rem 1.4rem; }
+}
+@media (max-height: 480px) and (min-width: 600px) and (orientation: landscape) {
+  header { padding: .7rem 1.4rem .6rem; }
+  h1 { font-size: 1.4rem; margin-bottom: .25rem; }
+  .bas { margin: .6rem 1.4rem; }
 }
 @media (min-width: 860px) and (min-height: 620px) {
   header { padding-top: 2.2rem; }
@@ -103,7 +109,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   <section class="boite" aria-live="polite">
     <div class="consigne">
       <h2><span class="doigt">Touchez la carte</span><span class="souris">Cliquez sur la carte</span> pour vous cacher.</h2>
-      <p>Trois joueurs auront 30&nbsp;minutes pour vous trouver.</p>
+      <p>Trois joueurs auront 30&nbsp;minutes, en accéléré, pour vous trouver.</p>
     </div>
     <div class="question" hidden>
       <p class="petit"></p>
@@ -1831,7 +1837,6 @@ function deal(question, dealt, asked, random) {
     }
     const off = (c) => Math.min(...c.tiers.map((t) => Math.abs(t - question)));
     const hand = pool.sort((a, b) => off(a) - off(b)).slice(0, 3);
-    hand.forEach((c) => dealt.add(c.id));
     return hand;
 }
 
@@ -1911,6 +1916,7 @@ function look(g, c, see) {
  * `round` fills up as it goes: `questions`, one `tracks` list per seeker
  * ([second, x, y], …), `until` (how far it has been played) and, at the end,
  * `end`: {t, by} when found, {t} when not.
+ * `openers`: the cards (ids) offered for the first question, instead of a deal.
  *
  * The seekers never read `hider`, except through a true answer or by seeing it.
  */
@@ -1949,6 +1955,7 @@ function* hunt(world, hider, seed, round, openers) {
         const some = cells.length > 3000 ? cells.filter((_, i) => i % Math.ceil(cells.length / 3000) === 0) : cells;
         let best = null;
         const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, random);
+        hand.forEach((c) => dealt.add(c.id));
         for (const card of hand) {
             const answers = card.answers(world);
             for (const by of card.asker ? [0, 1, 2] : [0]) {
@@ -2448,11 +2455,13 @@ function mark(where, x, y, inner, o = {}) {
 }
 /** Words at a spot, kept whole inside the panel. */
 function words(where, x, y, text, o = {}) {
-    const size = o.size ?? 17;
-    const w = pen(text, { ...o, size });
+    let size = o.size ?? 17;
+    let w = pen(text, { ...o, size });
+    const most = view.w - 28;
+    if (w.width > most) w = pen(text, { ...o, size: (size *= most / w.width) });
     // The same strokes twice: wide and white, so that they stand off the map, then red.
     const at = `transform="translate(${-w.width / 2} ${size / 2})"`;
-    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 8, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy });
+    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 13, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy });
 }
 function placeMark(m) {
     let [px, py] = toScreen(m.x, m.y);
@@ -2553,7 +2562,7 @@ function choose() {
     wipe("dessin", "reperes", "eux", "vous", "cris");
     pins = PIN_OFF.map(([dx, dy], i) => mark("eux", ...world.start, PIN(i), { dx, dy }));
     you = null;
-    for (const p of past) {
+    for (const p of past.slice(-8)) {
         const cross = Ink.cross(0, 0, 9, { color: RED, seed: p.x });
         mark("reperes", p.x, p.y, `<g class="halo">${cross}</g>${cross}`);
         words("reperes", p.x, p.y, `${p.minutes} min`, { size: 12, dy: 18, over: 0 });
@@ -2579,6 +2588,7 @@ async function hide(x, y) {
     try {
         clock(0, null);
         strip.hidden = false;
+        show(strip);
         await glide(fit(CAMPUS), 350, mine); // the clock may now cover the map's foot
         await wait(350, mine);
         for (let n = 1; ; n++) {
@@ -2595,6 +2605,9 @@ async function hide(x, y) {
     }
 }
 
+/** On a short screen, bring this whole in sight. */
+const show = (el) => el.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+
 /** The question, drawn in red; its answer; then the black closing in on it. */
 async function askAndAnswer(q, film, mine, pace) {
     say("question");
@@ -2604,6 +2617,7 @@ async function askAndAnswer(q, film, mine, pace) {
     answer.textContent = "";
     $(".reponse .lu").textContent = "";
     room();
+    if (q.n === 1) show(strip);
     drawQuestion(q);
     await wait((q.n === 1 ? 1700 : 1250) * pace, mine);
     const w = pen(q.answer, { size: 21, tilt: 0, seed: q.answer });
@@ -2741,6 +2755,7 @@ async function finish(film, mine) {
         ? `La question qui les a le plus aidés: «\u00a0${worst.text}\u00a0» Votre réponse a noirci ${gone}\u00a0% de ce qui restait de la carte.`
         : `Le plus proche est passé à ${Math.max(1, Math.round(film.closest))}\u00a0m de vous${film.closest < 60 ? " sans vous voir" : ""}.`;
     title.focus({ preventScroll: true });
+    show(box);
     glide(fit(around([[zone.bounds[0], zone.bounds[1]], [zone.bounds[2], zone.bounds[3]], [you.x, you.y], ...pins.map((p) => [p.x, p.y])], 24)), 500, mine).catch(() => {});
 }
 
@@ -2749,6 +2764,7 @@ async function again() {
     choose();
     shown = picture(zone.loops, fit(CAMPUS).s, true);
     canvas.focus({ preventScroll: true });
+    show(box);
     await glide(fit(CAMPUS), 700, mine).catch(() => {});
 }
 

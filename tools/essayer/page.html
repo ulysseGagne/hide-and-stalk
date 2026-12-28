@@ -49,7 +49,7 @@ h2:focus { outline: none; }
 button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offset: 3px; }
 @media (hover: hover) { button:hover { background: #fff; color: #000; } }
 
-.bas { align-self: end; margin-bottom: 1.5rem; padding: .4rem .85rem .3rem; display: flex; justify-content: space-between; gap: 1rem; }
+.bas { align-self: end; margin-bottom: 1.5rem; padding: .4rem .85rem .3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; }
 .bas .petit { display: block; letter-spacing: .05em; white-space: nowrap; }
 .temps b { font-size: 2.1rem; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .pres svg { display: block; width: 7rem; height: 2.2rem; overflow: visible; }
@@ -57,7 +57,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 /* Written by hand, one stroke after the other. */
 .main path, .halo path { animation: trait .12s both; }
 @keyframes trait { from { opacity: 0; } }
-.halo path { fill: #fff; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
+.halo path { fill: #fff; stroke: #fff; stroke-width: 11px; stroke-linejoin: round; }
 .dessin * { fill: none; stroke: #e7191f; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .secoue { animation: secoue .35s; }
 @keyframes secoue { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
@@ -73,7 +73,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   .carte { position: sticky; top: 0; height: 100vh; height: 100dvh; }
   header { padding: 1.4rem 1.4rem 1.2rem; }
   .boite { grid-area: boite; margin: 0 1.4rem; }
+  .question h2 { min-height: 2.4em; } /* two lines kept, so that the clock below stays put */
   .bas { grid-area: bas; margin: 1rem 1.4rem; }
+}
+@media (max-height: 480px) and (min-width: 600px) and (orientation: landscape) {
+  header { padding: .7rem 1.4rem .6rem; }
+  h1 { font-size: 1.4rem; margin-bottom: .25rem; }
+  .bas { margin: .6rem 1.4rem; }
 }
 @media (min-width: 860px) and (min-height: 620px) {
   header { padding-top: 2.2rem; }
@@ -103,7 +109,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
   <section class="boite" aria-live="polite">
     <div class="consigne">
       <h2><span class="doigt">Touchez la carte</span><span class="souris">Cliquez sur la carte</span> pour vous cacher.</h2>
-      <p>Trois joueurs auront 30&nbsp;minutes pour vous trouver.</p>
+      <p>Trois joueurs auront 30&nbsp;minutes, en accéléré, pour vous trouver.</p>
     </div>
     <div class="question" hidden>
       <p class="petit"></p>

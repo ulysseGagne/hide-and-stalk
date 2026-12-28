@@ -284,11 +284,13 @@ function mark(where, x, y, inner, o = {}) {
 }
 /** Words at a spot, kept whole inside the panel. */
 function words(where, x, y, text, o = {}) {
-    const size = o.size ?? 17;
-    const w = pen(text, { ...o, size });
+    let size = o.size ?? 17;
+    let w = pen(text, { ...o, size });
+    const most = view.w - 28;
+    if (w.width > most) w = pen(text, { ...o, size: (size *= most / w.width) });
     // The same strokes twice: wide and white, so that they stand off the map, then red.
     const at = `transform="translate(${-w.width / 2} ${size / 2})"`;
-    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 8, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy });
+    return mark(where, x, y, `<g class="halo" ${at}>${w.svg}</g><g class="main" ${at}>${w.svg}</g>`, { half: w.width / 2 + 13, up: size / 2 + 8, down: size / 2 + 8, dx: o.dx, dy: o.dy });
 }
 function placeMark(m) {
     let [px, py] = toScreen(m.x, m.y);
@@ -389,7 +391,7 @@ function choose() {
     wipe("dessin", "reperes", "eux", "vous", "cris");
     pins = PIN_OFF.map(([dx, dy], i) => mark("eux", ...world.start, PIN(i), { dx, dy }));
     you = null;
-    for (const p of past) {
+    for (const p of past.slice(-8)) {
         const cross = Ink.cross(0, 0, 9, { color: RED, seed: p.x });
         mark("reperes", p.x, p.y, `<g class="halo">${cross}</g>${cross}`);
         words("reperes", p.x, p.y, `${p.minutes} min`, { size: 12, dy: 18, over: 0 });
@@ -415,6 +417,7 @@ async function hide(x, y) {
     try {
         clock(0, null);
         strip.hidden = false;
+        show(strip);
         await glide(fit(CAMPUS), 350, mine); // the clock may now cover the map's foot
         await wait(350, mine);
         for (let n = 1; ; n++) {
@@ -431,6 +434,9 @@ async function hide(x, y) {
     }
 }
 
+/** On a short screen, bring this whole in sight. */
+const show = (el) => el.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+
 /** The question, drawn in red; its answer; then the black closing in on it. */
 async function askAndAnswer(q, film, mine, pace) {
     say("question");
@@ -440,6 +446,7 @@ async function askAndAnswer(q, film, mine, pace) {
     answer.textContent = "";
     $(".reponse .lu").textContent = "";
     room();
+    if (q.n === 1) show(strip);
     drawQuestion(q);
     await wait((q.n === 1 ? 1700 : 1250) * pace, mine);
     const w = pen(q.answer, { size: 21, tilt: 0, seed: q.answer });
@@ -577,6 +584,7 @@ async function finish(film, mine) {
         ? `La question qui les a le plus aidés: «\u00a0${worst.text}\u00a0» Votre réponse a noirci ${gone}\u00a0% de ce qui restait de la carte.`
         : `Le plus proche est passé à ${Math.max(1, Math.round(film.closest))}\u00a0m de vous${film.closest < 60 ? " sans vous voir" : ""}.`;
     title.focus({ preventScroll: true });
+    show(box);
     glide(fit(around([[zone.bounds[0], zone.bounds[1]], [zone.bounds[2], zone.bounds[3]], [you.x, you.y], ...pins.map((p) => [p.x, p.y])], 24)), 500, mine).catch(() => {});
 }
 
@@ -585,6 +593,7 @@ async function again() {
     choose();
     shown = picture(zone.loops, fit(CAMPUS).s, true);
     canvas.focus({ preventScroll: true });
+    show(box);
     await glide(fit(CAMPUS), 700, mine).catch(() => {});
 }
 

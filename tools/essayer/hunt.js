@@ -236,7 +236,6 @@ function deal(question, dealt, asked, random) {
     }
     const off = (c) => Math.min(...c.tiers.map((t) => Math.abs(t - question)));
     const hand = pool.sort((a, b) => off(a) - off(b)).slice(0, 3);
-    hand.forEach((c) => dealt.add(c.id));
     return hand;
 }
 
@@ -316,6 +315,7 @@ function look(g, c, see) {
  * `round` fills up as it goes: `questions`, one `tracks` list per seeker
  * ([second, x, y], …), `until` (how far it has been played) and, at the end,
  * `end`: {t, by} when found, {t} when not.
+ * `openers`: the cards (ids) offered for the first question, instead of a deal.
  *
  * The seekers never read `hider`, except through a true answer or by seeing it.
  */
@@ -354,6 +354,7 @@ export function* hunt(world, hider, seed, round, openers) {
         const some = cells.length > 3000 ? cells.filter((_, i) => i % Math.ceil(cells.length / 3000) === 0) : cells;
         let best = null;
         const hand = n === 1 && openers ? DECK.filter((c) => openers.includes(c.id)) : deal(n, dealt, asked, random);
+        hand.forEach((c) => dealt.add(c.id));
         for (const card of hand) {
             const answers = card.answers(world);
             for (const by of card.asker ? [0, 1, 2] : [0]) {
