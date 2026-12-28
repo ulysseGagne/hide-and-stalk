@@ -1632,9 +1632,9 @@ const UNIT = 0.2;
 const HAZE = [1, 1, 1, 2.6, 2.6];
 const SIGHT = 2; // squares, in the open (16 m)
 
-// Walking past someone in the trees or indoors is not always seeing them: the
-// chance of it, each time the hider comes into a seeker's sight.
-const NOTICE = [1, 0.95, 0.95, 0.55, 0.8];
+// In the open, whoever comes into sight is seen. Walking past someone in the trees
+// or indoors is not always seeing them: the chance of it, each time.
+const NOTICE = [1, 1, 1, 0.55, 0.8];
 const HEAR_S = 30; // seconds the seekers stand still for a question and its answer
 
 /** Same seed, same round. */
