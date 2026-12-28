@@ -67,6 +67,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 @keyframes secoue { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 .tombe { animation: tombe .28s cubic-bezier(.3, 0, .6, 1) both; }
 @keyframes tombe { from { translate: 0 -40px; opacity: 0; } }
+/* The move, shown without a word until the first touch. */
+.essai { animation: essai 1.8s both; }
+@keyframes essai { 0% { translate: 0 -40px; opacity: 0; } 16%, 75% { translate: 0 0; opacity: 1; } 100% { translate: 0 0; opacity: 0; } }
+.rond { animation: rond .75s .26s ease-out both; }
+@keyframes rond { 0% { scale: .3; opacity: 0; } 25% { opacity: 1; } 100% { scale: 1.5; opacity: 0; } }
 
 .souris { display: none; }
 @media (hover: hover) and (pointer: fine) { .souris { display: inline; } .doigt { display: none; } }
@@ -2462,7 +2467,7 @@ function mark(where, x, y, inner, o = {}) {
 function words(where, x, y, text, o = {}) {
     let size = o.size ?? 17;
     let w = pen(text, { ...o, size });
-    const most = view.w - 28;
+    const most = (view.w || innerWidth) - 28; // the panel isn't measured yet when the page opens
     if (w.width > most) w = pen(text, { ...o, size: (size *= most / w.width) });
     // The same strokes twice: wide and white, so that they stand off the map, then red.
     const at = `transform="translate(${-w.width / 2} ${size / 2})"`;
@@ -2788,9 +2793,13 @@ async function finish(film, mine) {
     title.textContent = !found ? "Vous avez tenu les 30 minutes." : m ? `Vous avez tenu ${m} minute${m > 1 ? "s" : ""} sur 30.` : `Vous avez tenu ${Math.max(1, Math.round(t))} secondes.`;
     const worst = film.questions.reduce((a, b) => (b.after / b.before < a.after / a.before ? b : a));
     const gone = Math.round(100 * (1 - worst.after / worst.before));
-    $(".pourquoi").textContent = found
-        ? `La question qui les a le plus aidés: «\u00a0${worst.text}\u00a0» Votre réponse a éliminé ${gone}\u00a0% de ce qui restait de la carte.`
-        : `Le plus proche est passé à ${Math.max(1, Math.round(film.closest))}\u00a0m de vous${film.closest < 60 ? " sans vous voir" : ""}.`;
+    // The page opens on « how do you find someone on a whole campus? »: this answers it.
+    const asked = film.questions.length;
+    const count = ["", "Une question", "Deux questions", "Trois questions", "Quatre questions", "Cinq questions", "Six questions"][asked];
+    const quote = `«\u00a0${worst.text}\u00a0» Votre réponse a éliminé ${gone}\u00a0%`;
+    if (!found) $(".pourquoi").textContent = `${count} n'ont pas suffi. Le plus proche est passé à ${Math.max(1, Math.round(film.closest))}\u00a0m de vous${film.closest < 60 ? " sans vous voir" : ""}.`;
+    else if (asked === 1) $(".pourquoi").textContent = `${count} a suffi: ${quote} de la carte.`;
+    else $(".pourquoi").textContent = `${count} ont suffi. Celle qui les a le plus aidés: ${quote} de ce qui restait de la carte.`;
     title.focus({ preventScroll: true });
     show(box);
     glide(fit(around([[zone.bounds[0], zone.bounds[1]], [zone.bounds[2], zone.bounds[3]], [you.x, you.y], ...pins.map((p) => [p.x, p.y])], 24)), 500, mine).catch(() => {});
@@ -2834,10 +2843,40 @@ canvas.addEventListener("click", (e) => {
 });
 $(".fin button").addEventListener("click", again);
 
+/**
+ * Until the visitor does something, the page shows the move without a word: their
+ * arrow lands here, then there, with the ring a finger would make.
+ */
+const TRIES = [[0.3, 0.3], [0.72, 0.34], [0.42, 0.82], [0.8, 0.6]]; // shares of the campus's width and height
+let trial = null; // the arrow that shows the move; false once the visitor has moved
+async function invite() {
+    const mine = turn;
+    if (calm.matches) return;
+    try {
+        await wait(900, mine);
+        for (let i = 0; trial !== false; i = (i + 1) % TRIES.length) {
+            const [u, v] = TRIES[i];
+            trial = mark("vous", u * world.width, v * world.height, `<circle class="rond" r="25" fill="none" stroke="${RED}" stroke-width="3"/><g class="essai">${ARROW}</g>`);
+            await wait(1800, mine);
+            if (!trial) return;
+            trial.g.remove();
+            wipe();
+            await wait(i === TRIES.length - 1 ? 2500 : 200, mine);
+        }
+    } catch (e) {
+        if (!(e instanceof Stopped)) throw e;
+    }
+}
+function alone() {
+    if (trial) trial.g.remove();
+    trial = false;
+}
+
 // The arrow follows the mouse, or the arrow keys, until it's put down.
 let ghost = null;
 function showGhost(x, y) {
     if (state !== "choose") return;
+    alone();
     if (!ghost?.g.isConnected) ghost = mark("vous", x, y, `<g opacity=".75">${ARROW}</g>`);
     ghost.x = x;
     ghost.y = y;
@@ -2892,6 +2931,7 @@ room();
 choose();
 resize();
 new ResizeObserver(() => resize()).observe(panel);
+invite();
 
 </script>
 </body>

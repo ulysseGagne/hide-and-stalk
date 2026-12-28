@@ -67,6 +67,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e7191f; outline-offs
 @keyframes secoue { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 .tombe { animation: tombe .28s cubic-bezier(.3, 0, .6, 1) both; }
 @keyframes tombe { from { translate: 0 -40px; opacity: 0; } }
+/* The move, shown without a word until the first touch. */
+.essai { animation: essai 1.8s both; }
+@keyframes essai { 0% { translate: 0 -40px; opacity: 0; } 16%, 75% { translate: 0 0; opacity: 1; } 100% { translate: 0 0; opacity: 0; } }
+.rond { animation: rond .75s .26s ease-out both; }
+@keyframes rond { 0% { scale: .3; opacity: 0; } 25% { opacity: 1; } 100% { scale: 1.5; opacity: 0; } }
 
 .souris { display: none; }
 @media (hover: hover) and (pointer: fine) { .souris { display: inline; } .doigt { display: none; } }
